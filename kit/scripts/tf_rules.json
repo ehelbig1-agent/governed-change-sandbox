@@ -1,0 +1,233 @@
+{
+ "_comment": "Rules for tf_static_check.py. Exposure rules: resource and block are regular expressions matched in full against the resource type and nested block type (omit block for the resource's own attributes; \".*\" means any block, the resource included; dynamic blocks count by their label). attribute is matched in full against attribute names. value is matched in full against each literal the attribute can produce, after folding constant templates and following locals and variable defaults; \"@internet\" instead means any CIDR of a /8 or more of IPv4, or a /32 or more of IPv6, that is not inside a private, loopback or link-local range (10/8, 172.16/12, 192.168/16, 127/8, 169.254/16, ::1, fc00::/7, fe80::/10). raw is a regular expression searched in the expression text instead. when gives conditions on sibling attributes (a missing attribute counts as \"\"; one that cannot be evaluated counts as matching). when_block requires a nested or dynamic block of that type. unknown says what to do when the value cannot be evaluated (a variable passed in from outside, a function call): approve, review (default) or ignore. Rules where a wrong value exposes something use approve. Protections: an attribute with a safe value is weakened when it stops being that value; one with an unsafe value is weakened when it becomes that value or an expression. These are a minimum gate for changes, not a replacement for checkov, trivy or tflint.",
+ "exposure": [
+  {
+   "id": "EXP-PUBLIC-PRINCIPAL",
+   "resource": ".*",
+   "block": ".*",
+   "attribute": "(.*_)?(member|members|principal|principals|identifiers|entity|bindings?)|policy|policy_data",
+   "value": "allUsers|allAuthenticatedUsers|system:anonymous|system:unauthenticated",
+   "message": "grants access to everyone",
+   "unknown": "approve"
+  },
+  {
+   "id": "EXP-AWS-ANY-PRINCIPAL",
+   "resource": ".*",
+   "block": ".*",
+   "attribute": "policy|assume_role_policy|.*_policy|access_policies",
+   "raw": "(?is)\"?principals?\"?\\s*[:=]\\s*(\"\\*\"|\\[[^\\]]*\"\\*\"|\\{[^{}]*?\"\\*\")",
+   "message": "a policy with Principal \"*\""
+  },
+  {
+   "id": "EXP-AWS-ANY-PRINCIPAL",
+   "resource": "aws_iam_policy_document",
+   "block": "principals",
+   "attribute": "identifiers",
+   "value": "\\*",
+   "when": {
+    "type": "AWS|\\*"
+   },
+   "message": "a policy document with principal \"*\"",
+   "unknown": "approve"
+  },
+  {
+   "id": "EXP-OPEN-INGRESS",
+   "resource": "aws_security_group",
+   "block": "ingress",
+   "attribute": "cidr_blocks|ipv6_cidr_blocks",
+   "value": "@internet",
+   "message": "ingress open to the internet",
+   "unknown": "approve"
+  },
+  {
+   "id": "EXP-OPEN-INGRESS",
+   "resource": "aws_security_group_rule",
+   "attribute": "cidr_blocks|ipv6_cidr_blocks",
+   "value": "@internet",
+   "when": {
+    "type": "ingress"
+   },
+   "message": "ingress open to the internet",
+   "unknown": "approve"
+  },
+  {
+   "id": "EXP-OPEN-INGRESS",
+   "resource": "aws_vpc_security_group_ingress_rule",
+   "attribute": "cidr_ipv4|cidr_ipv6",
+   "value": "@internet",
+   "message": "ingress open to the internet",
+   "unknown": "approve"
+  },
+  {
+   "id": "EXP-OPEN-INGRESS",
+   "resource": "google_compute_firewall",
+   "attribute": "source_ranges",
+   "value": "@internet",
+   "when": {
+    "direction": "(INGRESS)?",
+    "disabled": "(false)?"
+   },
+   "when_block": "allow",
+   "message": "firewall allows ingress from the internet",
+   "unknown": "approve"
+  },
+  {
+   "id": "EXP-OPEN-INGRESS",
+   "resource": "azurerm_network_security_rule",
+   "attribute": "source_address_prefix(es)?",
+   "value": "\\*|0\\.0\\.0\\.0/0|::/0|Internet|Any",
+   "when": {
+    "direction": "Inbound",
+    "access": "Allow"
+   },
+   "message": "network security rule allows inbound traffic from the internet",
+   "unknown": "approve"
+  },
+  {
+   "id": "EXP-OPEN-INGRESS",
+   "resource": "azurerm_network_security_group",
+   "block": "security_rule",
+   "attribute": "source_address_prefix(es)?",
+   "value": "\\*|0\\.0\\.0\\.0/0|::/0|Internet|Any",
+   "when": {
+    "direction": "Inbound",
+    "access": "Allow"
+   },
+   "message": "network security rule allows inbound traffic from the internet",
+   "unknown": "approve"
+  },
+  {
+   "id": "EXP-PUBLIC-DATABASE",
+   "resource": "aws_db_instance|aws_rds_cluster_instance|aws_redshift_cluster|aws_dms_replication_instance",
+   "attribute": "publicly_accessible",
+   "value": "true",
+   "unknown": "approve",
+   "message": "database reachable from the internet"
+  },
+  {
+   "id": "EXP-PUBLIC-DATABASE",
+   "resource": "google_sql_database_instance",
+   "block": ".*",
+   "attribute": "ipv4_enabled",
+   "value": "true",
+   "unknown": "approve",
+   "message": "Cloud SQL instance has a public IP address"
+  },
+  {
+   "id": "EXP-PUBLIC-DATABASE",
+   "resource": "google_sql_database_instance",
+   "block": "authorized_networks",
+   "attribute": "value",
+   "value": "@internet",
+   "message": "Cloud SQL authorized network open to the internet",
+   "unknown": "approve"
+  },
+  {
+   "id": "EXP-PUBLIC-STORAGE",
+   "resource": "aws_s3_bucket_public_access_block|aws_s3_account_public_access_block",
+   "attribute": "block_public_acls|block_public_policy|ignore_public_acls|restrict_public_buckets",
+   "value": "false",
+   "unknown": "approve",
+   "message": "S3 public access block turned off"
+  },
+  {
+   "id": "EXP-PUBLIC-STORAGE",
+   "resource": "aws_s3_bucket|aws_s3_bucket_acl",
+   "attribute": "acl",
+   "value": "public-read|public-read-write|authenticated-read",
+   "unknown": "approve",
+   "message": "public S3 ACL"
+  },
+  {
+   "id": "EXP-PUBLIC-STORAGE",
+   "resource": "google_storage_bucket",
+   "attribute": "public_access_prevention",
+   "value": "inherited",
+   "unknown": "approve",
+   "message": "bucket public access prevention not enforced"
+  },
+  {
+   "id": "EXP-PUBLIC-STORAGE",
+   "resource": "azurerm_storage_account",
+   "attribute": "allow_nested_items_to_be_public|allow_blob_public_access",
+   "value": "true",
+   "unknown": "approve",
+   "message": "storage account allows public blobs"
+  },
+  {
+   "id": "EXP-PUBLIC-ENDPOINT",
+   "resource": "google_cloud_run_v2_service",
+   "attribute": "ingress",
+   "value": "INGRESS_TRAFFIC_ALL",
+   "unknown": "approve",
+   "message": "Cloud Run service accepts traffic from the internet directly"
+  },
+  {
+   "id": "EXP-PUBLIC-ENDPOINT",
+   "resource": "google_cloudfunctions2_function",
+   "block": "service_config",
+   "attribute": "ingress_settings",
+   "value": "ALLOW_ALL",
+   "unknown": "approve",
+   "message": "function accepts traffic from the internet directly"
+  },
+  {
+   "id": "EXP-PUBLIC-ENDPOINT",
+   "resource": "google_cloudfunctions_function",
+   "attribute": "ingress_settings",
+   "value": "ALLOW_ALL",
+   "unknown": "approve",
+   "message": "function accepts traffic from the internet directly"
+  },
+  {
+   "id": "EXP-PUBLIC-ENDPOINT",
+   "resource": "azurerm_.*",
+   "attribute": "public_network_access_enabled",
+   "value": "true",
+   "message": "public network access turned on"
+  }
+ ],
+ "protections": [
+  {
+   "attribute": "prevent_destroy",
+   "block": "lifecycle",
+   "safe": true
+  },
+  {
+   "attribute": "deletion_protection",
+   "safe": true
+  },
+  {
+   "attribute": "deletion_protection_enabled",
+   "safe": true
+  },
+  {
+   "attribute": "enable_deletion_protection",
+   "safe": true
+  },
+  {
+   "attribute": "disable_api_termination",
+   "safe": true
+  },
+  {
+   "attribute": "termination_protection",
+   "safe": true
+  },
+  {
+   "attribute": "purge_protection_enabled",
+   "safe": true
+  },
+  {
+   "attribute": "force_destroy",
+   "unsafe": true
+  },
+  {
+   "attribute": "skip_final_snapshot",
+   "unsafe": true
+  },
+  {
+   "attribute": "deletion_policy",
+   "unsafe": "DELETE"
+  }
+ ]
+}

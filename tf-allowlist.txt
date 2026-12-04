@@ -1,0 +1,4 @@
+# Intended permanent exceptions to the exposure rules, one per line, with a reason:
+#   RULE-ID directory:address  # reason
+# None yet. CI reads this file from the base branch, so an exception takes its
+# own reviewed change.

@@ -1,0 +1,18 @@
+# Run once by hand (Actions tab, "actions-probe", "Run workflow") to learn
+# whether this public repository can run GitHub-hosted jobs while the owner's
+# account has Actions blocked by a billing setting. RFC 0015, question 1.
+# It checks out nothing and holds no token beyond read access.
+name: actions-probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "A GitHub-hosted runner ran this job."

@@ -1,0 +1,85 @@
+# Resource types whose replace, delete or forget loses data or breaks what
+# depends on them. Used by tf_plan_check.py (a listed destructive change needs
+# "approved_in") and tf_static_check.py (blast radius). One type per line; a
+# trailing * matches a prefix. Add your own; keep the reason in a comment.
+
+# Google Cloud
+google_sql_database_instance
+google_sql_database
+google_alloydb_*
+google_spanner_instance
+google_spanner_database
+google_bigtable_instance
+google_bigtable_table
+google_bigquery_dataset
+google_bigquery_table
+google_firestore_database
+google_redis_instance
+google_redis_cluster
+google_memcache_instance
+google_filestore_instance
+google_storage_bucket
+google_compute_disk
+google_compute_region_disk
+google_compute_network
+google_compute_global_address
+google_compute_address
+google_kms_key_ring
+google_kms_crypto_key
+google_secret_manager_secret
+google_dns_managed_zone
+google_logging_project_bucket_config
+google_pubsub_topic
+google_project
+google_service_account
+google_container_cluster
+
+# AWS
+aws_db_instance
+aws_rds_cluster
+aws_rds_cluster_instance
+aws_dynamodb_table
+aws_s3_bucket
+aws_efs_file_system
+aws_ebs_volume
+aws_elasticache_cluster
+aws_elasticache_replication_group
+aws_redshift_cluster
+aws_docdb_cluster
+aws_neptune_cluster
+aws_opensearch_domain
+aws_elasticsearch_domain
+aws_kms_key
+aws_secretsmanager_secret
+aws_route53_zone
+aws_vpc
+aws_eip
+aws_eks_cluster
+aws_sqs_queue
+aws_kinesis_stream
+aws_backup_vault
+
+# Azure
+azurerm_resource_group
+azurerm_storage_account
+azurerm_mssql_server
+azurerm_mssql_database
+azurerm_postgresql_flexible_server
+azurerm_mysql_flexible_server
+azurerm_cosmosdb_account
+azurerm_redis_cache
+azurerm_key_vault
+azurerm_key_vault_key
+azurerm_key_vault_secret
+azurerm_managed_disk
+azurerm_virtual_network
+azurerm_public_ip
+azurerm_dns_zone
+azurerm_private_dns_zone
+azurerm_kubernetes_cluster
+azurerm_servicebus_namespace
+azurerm_eventhub_namespace
+
+# Sandbox stand-in (governed-change-sandbox): stands in for a database, so the
+# stateful-destroy rule can be exercised without cloud credentials.
+random_password
